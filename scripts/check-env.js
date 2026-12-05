@@ -166,12 +166,6 @@ if (hasCommand('agy')) {
   warn('Antigravity CLI(agy) 미설치 — curl -fsSL https://antigravity.google/cli/install.sh | bash (없어도 동작)');
 }
 
-if (hasCommand('gjc')) {
-  pass('gajae-code(gjc) 설치됨 — 코드 구현·분석 + cross-model 검토 활용 가능 (멀티모델)');
-} else {
-  warn('gajae-code(gjc) 미설치 — https://github.com/Yeachan-Heo/gajae-code (없어도 동작)');
-}
-
 if (hasCommand('grok')) {
   pass('Grok CLI(grok) 설치됨 — 코드·대규모 분석 + cross-model 검토 활용 가능');
 } else {

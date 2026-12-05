@@ -151,7 +151,6 @@ grep -q "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS" ~/.claude/settings.json 2>/dev/nu
 # 2. 외부 AI CLI
 command -v codex >/dev/null 2>&1 && codex --version       # 코드·대규모 분석 (생산 + 1순위 검토자)
 command -v agy >/dev/null 2>&1 && agy --version           # Antigravity CLI — 디자인/UI
-command -v gjc >/dev/null 2>&1 && gjc --version           # gajae-code — 코드 구현·분석 + cross-model 검토
 node "${CLAUDE_PLUGIN_ROOT}/scripts/run-cli-job.js" check grok \
   && echo "grok_cli=true" || echo "grok_cli=false"         # 실제 워커와 같은 경로 해석; 생성·인증은 실행하지 않음
 
@@ -163,7 +162,7 @@ ls ~/.claude/agents/*.md 2>/dev/null
 ls ~/.claude/agents/*.md 2>/dev/null | xargs grep -l "^vibe:" 2>/dev/null | wc -l
 ```
 
-결과는 메모리에만 둔다: `teams_enabled`, `workflows_available`, `codex_cli`, `antigravity_cli`, `gjc_cli`, `grok_cli`(check 종료코드 0일 때만 true), `gh_cli`, `package_manager`, `existing_agents`, `agency_agents_installed`, `perplexity_mcp`.
+결과는 메모리에만 둔다: `teams_enabled`, `workflows_available`, `codex_cli`, `antigravity_cli`, `grok_cli`(check 종료코드 0일 때만 true), `gh_cli`, `package_manager`, `existing_agents`, `agency_agents_installed`, `perplexity_mcp`.
 
 기존 에이전트가 현재 목표와 관련 있으면(description·recommended-for로 판단, 파일명으로 판단하지 않음) "기존에 설정된 전문가가 있어요: [설명]. 팀에 포함시킬까요?"라고 묻는다.
 
@@ -272,7 +271,7 @@ Workflow 도구는 자답 판정만으로 호출하지 않는다. 호출 전 W3 
 
 1. 프리셋 기본 구성에서 시작한다 (presets.md).
 2. 인터뷰로 조정: 깊고 포괄적 → 4~5명 / 테스트도 → Critic 추가 / 여러 관점 → Researcher·Analyst 세분화.
-3. 환경으로 조정: Codex → 코드·대규모 분석 생산 또는 검증 / agy → 디자인 / gjc → 구현·교차검토 / Perplexity MCP → Researcher 도구 / gh → Builder PR 관리.
+3. 환경으로 조정: Codex → 코드·대규모 분석 생산 또는 검증 / agy → 디자인 / Perplexity MCP → Researcher 도구 / gh → Builder PR 관리.
 
 ### 팀원 합성
 
@@ -310,7 +309,6 @@ Workflow 도구는 자답 판정만으로 호출하지 않는다. 호출 전 W3 
 | 기계적 글루 (수집·포맷·추출) | **Sonnet 추천** | Haiku는 사용자 명시 요청 때만 |
 | 코드·대규모 분석 (생산 + 검토) | **Codex CLI** | 없으면 대안을 묻는다 |
 | 디자인/UI | **Antigravity CLI(`agy`)** | 없으면 대안을 묻는다 |
-| 코드 구현·분석 + 교차검토 | **gajae-code(`gjc`)** | 없으면 대안을 묻는다 |
 
 **검토자 추천 순서 (미지정일 때만)**: Codex → agy → Opus 적대 검토 인스턴스(별도 컨텍스트 + "결함을 찾아 반박하라" 프롬프트, "검토해줘"식 금지).
 
@@ -447,7 +445,7 @@ Workflow 설계 (wf-lint 통과):
 이대로 진행할까요?
 ```
 
-빠르게 핵심만 필요하면 팀 규모를 줄일 수 있다고 한 줄 덧붙인다. 공식 용어는 `공식 용어 (한글 설명)`으로 쓴다 — Opus(가장 똑똑한 모델), Fable(연결된 Fable 모델), Sonnet(균형형 모델), Haiku(경량 모델, 명시 요청 때만), Codex CLI(OpenAI 코드·대규모 분석 도구), Antigravity CLI(디자인/UI 도구), gajae-code(멀티모델 코드·교차검토 도구), Agent Teams(실시간 협업 팀), Workflow(대량 자동 병렬 처리).
+빠르게 핵심만 필요하면 팀 규모를 줄일 수 있다고 한 줄 덧붙인다. 공식 용어는 `공식 용어 (한글 설명)`으로 쓴다 — Opus(가장 똑똑한 모델), Fable(연결된 Fable 모델), Sonnet(균형형 모델), Haiku(경량 모델, 명시 요청 때만), Codex CLI(OpenAI 코드·대규모 분석 도구), Antigravity CLI(디자인/UI 도구), Agent Teams(실시간 협업 팀), Workflow(대량 자동 병렬 처리).
 
 ### 5-2. AskUserQuestion으로 확인
 
@@ -571,7 +569,7 @@ Task({
 
 ### 6-5. 외부 CLI 실행
 
-외부 CLI 역할이 있으면 `run-cli.sh start --provider <codex|antigravity|gjc|grok> --prompt-file {KKIRIKKIRI_DIR}/prompts/{task-id}.md` → `wait` → `results` → TEAM_FINDINGS.md 기록 → `clean` 순서로 돌린다. 설치 확인된 provider만 쓴다. 검토 역할이면 "결함을 찾아 반박하라(refute)" 프롬프트로, build와 다른 family로 검토한다. 절차 전문과 agy·grok 주의점: `teams-runtime.md`.
+외부 CLI 역할이 있으면 `run-cli.sh start --provider <codex|antigravity|grok> --prompt-file {KKIRIKKIRI_DIR}/prompts/{task-id}.md` → `wait` → `results` → TEAM_FINDINGS.md 기록 → `clean` 순서로 돌린다. 설치 확인된 provider만 쓴다. 검토 역할이면 "결함을 찾아 반박하라(refute)" 프롬프트로, build와 다른 family로 검토한다. 절차 전문과 agy·grok 주의점: `teams-runtime.md`.
 
 ### 6-6. 태스크 배정
 

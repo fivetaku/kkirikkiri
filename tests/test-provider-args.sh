@@ -24,7 +24,7 @@ bad()  { FAIL=$((FAIL+1)); printf '  \033[0;31m✗\033[0m %s\n     %s\n' "$1" "$
 
 # ── 가짜 바이너리: argv를 한 줄에 하나씩 기록하고 즉시 종료 ──
 FAKEBIN="$TMP/bin"; mkdir -p "$FAKEBIN"
-for name in codex agy gjc grok; do
+for name in codex agy grok; do
   cat > "$FAKEBIN/$name" <<EOF
 #!/bin/bash
 : > "\$FAKE_ARGV_FILE"
@@ -85,14 +85,6 @@ has_arg "$F" "-p" && ok "-p 사용" || bad "-p 사용" "없음"
 [ "$(last_arg "$F")" = "$PROMPT" ] \
   && ok "프롬프트가 -p 값으로 전달" || bad "프롬프트가 -p 값" "got: $(last_arg "$F")"
 
-# ── gjc ──
-echo "[gjc]"
-F=$(run_provider gjc "$PROMPT")
-[ "$(nth_arg "$F" 1)" = "--print" ] \
-  && ok "첫 인자가 --print" || bad "첫 인자가 --print" "got: $(nth_arg "$F" 1)"
-[ "$(last_arg "$F")" = "$PROMPT" ] \
-  && ok "프롬프트가 마지막 positional" || bad "프롬프트가 마지막 positional" "got: $(last_arg "$F")"
-
 # ── grok (이번에 추가) ──
 echo "[grok]"
 F=$(run_provider grok "$PROMPT")
@@ -134,7 +126,7 @@ grep -q "Unsupported provider" "$jobdir/status.json" 2>/dev/null \
 
 # ── PROVIDER_BINARIES 와 워커 분기의 정합성 ──
 echo "[프로바이더 목록 정합성]"
-for p in codex antigravity gjc grok; do
+for p in codex antigravity grok; do
   out=$(PATH="$FAKEBIN:$PATH" node "$JOB_SCRIPT" check "$p" 2>&1)
   case "$out" in
     *"found at"*) ok "check $p → found" ;;

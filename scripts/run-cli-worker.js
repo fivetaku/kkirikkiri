@@ -96,7 +96,7 @@ function main() {
   let program, args;
   if (provider === 'codex') {
     // OpenAI Codex CLI — 비대화형 원샷: `codex exec [FLAGS] "<프롬프트>"` (pumasi와 동일 패턴).
-    // agy/gjc처럼 프롬프트는 파일 경로가 아니라 "내용 문자열"을 마지막 positional로 전달한다.
+    // agy처럼 프롬프트는 파일 경로가 아니라 "내용 문자열"을 마지막 positional로 전달한다.
     // 모델은 CLI 기본값 사용 (필요 시 KKIRIKKIRI_CODEX_MODEL 환경 변수로 오버라이드).
     const promptContent = fs.readFileSync(promptFile, 'utf8');
     program = 'codex';
@@ -114,18 +114,9 @@ function main() {
     const promptContent = fs.readFileSync(promptFile, 'utf8');
     program = 'agy';
     args = ['--dangerously-skip-permissions', '-p', promptContent];
-  } else if (provider === 'gjc') {
-    // gajae-code (Yeachan-Heo/gajae-code) — 멀티모델 코딩 CLI.
-    // 비대화형 원샷: `gjc --print "<프롬프트>"`. antigravity처럼 프롬프트는 파일 경로가 아니라
-    // "내용 문자열"을 마지막 positional(MESSAGE)로 전달한다.
-    // 실측(2026-06-19): 비-TTY 파이프에서도 stdout 정상 출력 — agy의 stdout 누락 버그 없음.
-    // 모델은 gjc 기본값 사용(필요 시 `--model opus` 등으로 핀 가능).
-    const promptContent = fs.readFileSync(promptFile, 'utf8');
-    program = 'gjc';
-    args = ['--print', promptContent];
   } else if (provider === 'grok') {
     // xAI Grok Build CLI (바이너리: `grok`).
-    // 비대화형 원샷: `grok -p "<프롬프트>"`. codex/agy/gjc처럼 프롬프트는 파일 경로가 아니라
+    // 비대화형 원샷: `grok -p "<프롬프트>"`. codex/agy처럼 프롬프트는 파일 경로가 아니라
     // "내용 문자열"을 -p 값으로 전달한다. (grok은 `--prompt-file`도 지원하지만 다른 provider와
     //  형태를 맞춰 -p로 통일한다.)
     // 실측(2026-08-23, grok 1.0.4): 비-TTY 파이프에서도 stdout 정상 출력 — agy의 stdout 누락 버그 없음.
