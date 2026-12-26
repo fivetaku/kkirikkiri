@@ -16,6 +16,7 @@ const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
 const { spawn, execFileSync } = require('child_process');
+const { killTree } = require('./win-command.js');
 
 const SCRIPT_DIR = __dirname;
 const WORKER_PATH = path.join(SCRIPT_DIR, 'run-cli-worker.js');
@@ -41,14 +42,15 @@ function envWithExtraPaths(base) {
   });
   if (existing.length === 0) return env;
   const sep = process.platform === 'win32' ? ';' : ':';
-  env.PATH = [...existing, env.PATH || ''].filter(Boolean).join(sep);
+  const key = process.platform === 'win32' ? Object.keys(env).find((k) => k.toUpperCase() === 'PATH') || 'PATH' : 'PATH';
+  env[key] = [...existing, env[key] || ''].filter(Boolean).join(sep);
   return env;
 }
 
 function killProcess(pid) {
   try {
     if (process.platform === 'win32') {
-      process.kill(pid, 'SIGKILL');
+      killTree(pid);
     } else {
       process.kill(pid, 'SIGTERM');
     }

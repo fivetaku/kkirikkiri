@@ -12,6 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { execFileSync } = require('child_process');
+const { resolveCommand } = require('./win-command.js');
 
 const RED = '\x1b[0;31m';
 const GREEN = '\x1b[0;32m';
@@ -36,7 +37,8 @@ function envWithExtraPaths() {
   });
   if (existing.length === 0) return env;
   const sep = process.platform === 'win32' ? ';' : ':';
-  env.PATH = [...existing, env.PATH || ''].filter(Boolean).join(sep);
+  const key = process.platform === 'win32' ? Object.keys(env).find((k) => k.toUpperCase() === 'PATH') || 'PATH' : 'PATH';
+  env[key] = [...existing, env[key] || ''].filter(Boolean).join(sep);
   return env;
 }
 
@@ -53,7 +55,8 @@ function hasCommand(name) {
 
 function commandVersion(name, versionArgs) {
   try {
-    return execFileSync(name, versionArgs, { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    const [file, argv] = resolveCommand(name, versionArgs);
+    return execFileSync(file, argv, { encoding: 'utf8', timeout: 5000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   } catch {
     return 'version unknown';
   }

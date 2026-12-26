@@ -4,6 +4,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -12,6 +13,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 ABSENT = object()
+# On Windows a bare "bash" starts WSL from System32, not the Git Bash that runs the hooks.
+BASH = shutil.which("bash") or "bash"
 
 
 class SessionLedgers(unittest.TestCase):
@@ -54,7 +57,7 @@ class SessionLedgers(unittest.TestCase):
         else:
             payload["stop_hook_active"] = False
         payload.update(overrides)
-        return subprocess.run(["bash", str(ROOT / "hooks" / "scripts" / f"gate-{gate}.sh")],
+        return subprocess.run([BASH, str(ROOT / "hooks" / "scripts" / f"gate-{gate}.sh")],
                               input=json.dumps(payload), env=self.env, cwd=cwd or self.cwd,
                               text=True, capture_output=True, timeout=30)
 

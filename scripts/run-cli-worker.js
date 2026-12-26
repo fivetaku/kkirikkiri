@@ -10,6 +10,7 @@ const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
+const { resolveCommand, killTree } = require('./win-command.js');
 
 // 일부 CLI는 셸 프로필을 통해서만 PATH에 올라가므로, 비대화형 셸(훅·CI·detached 워커)에서
 // spawn이 ENOENT로 죽는다. 알려진 설치 경로를 PATH 앞에 덧대어 그 오탐을 막는다.
@@ -26,14 +27,15 @@ function envWithExtraPaths(base) {
   });
   if (existing.length === 0) return env;
   const sep = process.platform === 'win32' ? ';' : ':';
-  env.PATH = [...existing, env.PATH || ''].filter(Boolean).join(sep);
+  const key = process.platform === 'win32' ? Object.keys(env).find((k) => k.toUpperCase() === 'PATH') || 'PATH' : 'PATH';
+  env[key] = [...existing, env[key] || ''].filter(Boolean).join(sep);
   return env;
 }
 
 function killProcess(pid) {
   try {
     if (process.platform === 'win32') {
-      process.kill(pid, 'SIGKILL');
+      killTree(pid);
     } else {
       process.kill(pid, 'SIGTERM');
     }
@@ -154,10 +156,9 @@ function main() {
 
   let child;
   try {
-    child = spawn(program, args, {
-      stdio: ['ignore', 'pipe', 'pipe'],
-      env: envWithExtraPaths(),
-    });
+    const env = envWithExtraPaths();
+    const [file, argv] = resolveCommand(program, args, env);
+    child = spawn(file, argv, { stdio: ['ignore', 'pipe', 'pipe'], env, windowsHide: true });
   } catch (error) {
     atomicWriteJson(statusPath, {
       provider,
@@ -209,7 +210,7 @@ function main() {
 
   child.on('exit', (code, signal) => {
     if (timeoutHandle) clearTimeout(timeoutHandle);
-    const timedOut = timeoutTriggered && (signal === 'SIGTERM' || signal === 'SIGKILL');
+    const timedOut = timeoutTriggered && (process.platform === 'win32' || signal === 'SIGTERM' || signal === 'SIGKILL');
     finalize({
       provider,
       state: timedOut ? 'timed_out' : code === 0 ? 'done' : 'error',

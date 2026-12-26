@@ -1,4 +1,6 @@
 import re, sys
+if hasattr(sys.stdout, 'reconfigure'):  # 윈도우는 파이프로 받으면 한글을 못 찍는 글자 방식을 쓴다
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 p = sys.argv[1]
 s = open(p, encoding='utf-8').read()
 seg = s[s.index('## Step 3.6'):s.index('## Step 4:')]

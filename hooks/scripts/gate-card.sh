@@ -30,7 +30,7 @@ elif tool == "apply_patch":
 seen = []
 for p in paths:
     # kkirikkiri 카드 규약: .../agents/<역할명>.md  (.claude/agents 등 다른 agents 디렉토리는 frontmatter에 archetype가 있어야만 대상)
-    if not re.search(r"/agents/[^/]+\.md$", p) or not os.path.isfile(p):
+    if not re.search(r"[/\\]agents[/\\][^/\\]+\.md$", p) or not os.path.isfile(p):  # 윈도우 경로는 \ 로 온다
         continue
     try:
         head = open(p, encoding="utf-8", errors="ignore").read(2000)
@@ -42,7 +42,7 @@ for p in paths:
     if dd not in seen:
         seen.append(dd)
         print(dd)
-' 2>/dev/null)
+' 2>/dev/null | tr -d '\r')
 [ -n "$DIRS" ] || exit 0
 
 RC=0

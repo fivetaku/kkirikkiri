@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
+const { resolveCommand } = require('./win-command.js');
 
 const args = process.argv.slice(2);
 function opt(name) { const i = args.indexOf('--' + name); return i === -1 ? undefined : args[i + 1]; }
@@ -83,7 +84,8 @@ if (contractPath) {
         continue;
       }
       try {
-        const output = execFileSync(criterion.argv[0], criterion.argv.slice(1), {
+        const [file, argv] = resolveCommand(criterion.argv[0], criterion.argv.slice(1));
+        const output = execFileSync(file, argv, {
           cwd: repo, encoding: 'utf8', timeout: Math.min(30000, remaining), maxBuffer: 1024 * 1024,
           stdio: ['ignore', 'pipe', 'pipe'],
         });

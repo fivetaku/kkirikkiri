@@ -7,12 +7,12 @@
 ```bash
 SID=$(echo "${CLAUDE_CODE_SESSION_ID:-}" | cut -c1-8)
 if [ -n "$SID" ] && [ -f "$HOME/.claude/teams/session-$SID/config.json" ]; then
-  python3 -c "
+  python3 -I -X utf8 -c "
 import json,sys
-c=json.load(open('$HOME/.claude/teams/session-$SID/config.json'))
+c=json.load(open(sys.argv[1]))
 mates=[m['name'] for m in c.get('members',[]) if m.get('agentType')!='team-lead']
 print('TEAM_OK' if mates else 'NO_TEAMMATES', mates)
-"
+" "$HOME/.claude/teams/session-$SID/config.json"
 else
   echo "NO_TEAM_DIR"
 fi

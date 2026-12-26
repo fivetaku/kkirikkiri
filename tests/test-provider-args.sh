@@ -14,7 +14,7 @@ PLUGIN_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 WORKER="$PLUGIN_DIR/scripts/run-cli-worker.js"
 JOB_SCRIPT="$PLUGIN_DIR/scripts/run-cli-job.js"
 
-TMP="$(mktemp -d)"
+TMP="$(mktemp -d)" || exit 1
 mkdir -p "$TMP/fakehome"
 trap 'rm -rf "$TMP"' EXIT
 
@@ -25,6 +25,11 @@ bad()  { FAIL=$((FAIL+1)); printf '  \033[0;31m✗\033[0m %s\n     %s\n' "$1" "$
 # ── 가짜 바이너리: argv를 한 줄에 하나씩 기록하고 즉시 종료 ──
 FAKEBIN="$TMP/bin"; mkdir -p "$FAKEBIN"
 for name in codex agy grok; do
+  if command -v cygpath >/dev/null 2>&1; then  # 윈도우는 확장자 없는 파일을 띄우지 못한다. npm이 까는 모양으로 둔다
+    echo "require('fs').writeFileSync(process.env.FAKE_ARGV_FILE, process.argv.slice(2).map((a) => a + '\\n').join('')); console.log('fake-$name-ok');" > "$FAKEBIN/$name.js"
+    printf '@node "%%~dp0\\%s.js" %%*\r\n' "$name" > "$FAKEBIN/$name.cmd"
+    continue
+  fi
   cat > "$FAKEBIN/$name" <<EOF
 #!/bin/bash
 : > "\$FAKE_ARGV_FILE"

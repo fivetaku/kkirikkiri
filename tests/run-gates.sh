@@ -5,7 +5,10 @@
 set -u
 cd "$(dirname "$0")/.."
 FAIL=0
-OUT="$(mktemp -d)"
+OUT="$(mktemp -d)" || exit 1
+# 윈도우(Git Bash): 훅이 받는 경로는 C:/… 모양이고, 시험용 파이썬은 UTF-8로 읽어야 한다. 훅 안의 파이썬은 -I라 이 값의 영향을 받지 않는다.
+command -v cygpath >/dev/null 2>&1 && OUT="$(cygpath -m "$OUT")"
+export PYTHONUTF8=1
 trap 'rm -rf "$OUT"' EXIT
 
 note() { printf '%s\n' "$*"; }
@@ -83,6 +86,7 @@ HA="$OUT/h-agents"; mkdir -p "$HA/d/agents" "$HA/c/agents"
 cp tests/fixtures/cards-defect/*.md "$HA/d/agents/"; cp tests/fixtures/cards-clean/*.md "$HA/c/agents/"
 hook_exit "gate-card defect 피드백" 2 hooks/scripts/gate-card.sh "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$HA/d/agents/감사자.md\"}}"
 hook_exit "gate-card clean 통과" 0 hooks/scripts/gate-card.sh "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$HA/c/agents/감사자.md\"}}"
+command -v cygpath >/dev/null 2>&1 && hook_exit "gate-card 윈도우 경로(C:\\…)의 defect 피드백" 2 hooks/scripts/gate-card.sh "$(python3 -c "import json,sys;print(json.dumps({'tool_name':'Write','tool_input':{'file_path':sys.argv[1].replace('/',chr(92))}}))" "$HA/d/agents/감사자.md")"
 hook_exit "gate-card 비대상 경로" 0 hooks/scripts/gate-card.sh '{"tool_name":"Write","tool_input":{"file_path":"/tmp/foo.md"}}'
 HD="$OUT/h-done"; mkdir -p "$HD/.kkirikkiri/runs" "$HD/output"; cp -R "$R" "$HD/repo"
 git -C "$HD/repo" checkout -q -- . 2>/dev/null; git -C "$HD/repo" clean -qfd 2>/dev/null   # 위 done-gate 테스트의 변경 원복
@@ -101,7 +105,7 @@ hook_exit "gate-init 비대상 프롬프트" 0 hooks/scripts/gate-init.sh "{\"cw
 [ ! -d "$HI/.kkirikkiri" ] && note "  PASS  gate-init 비대상은 장부 미생성" || { note "  FAIL  gate-init 비대상인데 장부 생성"; FAIL=1; }
 hook_exit "gate-init /kkirikkiri 프롬프트" 0 hooks/scripts/gate-init.sh "{\"cwd\":\"$HI\",\"prompt\":\"/kkirikkiri 아래 작업을 진행해줘\"}"
 L=$(ls "$HI"/.kkirikkiri/runs/*.json 2>/dev/null | head -1)
-if [ -n "$L" ] && python3 -c "import json,sys; d=json.load(open('$L')); sys.exit(0 if d['work']['repo'].endswith('/repo') and d['outcome'] is None else 1)"; then
+if [ -n "$L" ] && python3 -c "import json,sys; d=json.load(open('$L')); sys.exit(0 if d['work']['repo'].replace(chr(92),'/').endswith('/repo') and d['outcome'] is None else 1)"; then
   note "  PASS  gate-init 장부 생성 + work.repo 하위 git repo 자동 추정"; else note "  FAIL  gate-init 장부/repo 추정 실패"; FAIL=1; fi
 hook_exit "gate-spawn 컨텍스트 없는 cwd → 무동작" 0 hooks/scripts/gate-spawn.sh '{"cwd":"/tmp","tool_name":"Agent","tool_input":{"prompt":"아무거나"}}'
 hook_exit "gate-spawn 경계 없는 스폰 차단" 2 hooks/scripts/gate-spawn.sh "{\"cwd\":\"$HI\",\"tool_name\":\"Agent\",\"tool_input\":{\"name\":\"worker\",\"prompt\":\"당신은 스키마 정비자입니다. schemas를 정비하세요.\"}}"
