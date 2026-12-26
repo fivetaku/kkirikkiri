@@ -7,7 +7,7 @@ ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 command -v node >/dev/null 2>&1 || exit 0
 command -v python3 >/dev/null 2>&1 || exit 0
 
-DIRS=$(printf '%s' "$INPUT" | python3 -c '
+DIRS=$(printf '%s' "$INPUT" | python3 -I -X utf8 -c '
 import json, sys, os, re
 try:
     d = json.load(sys.stdin)
@@ -59,7 +59,7 @@ done <<EOF2
 $DIRS
 EOF2
 [ "$RC" -eq 0 ] && exit 0
-printf '%s' "$REPORT" | python3 -c '
+printf '%s' "$REPORT" | python3 -I -X utf8 -c '
 import json, sys, os
 try:
     r = json.load(sys.stdin)

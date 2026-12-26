@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -170,6 +171,32 @@ class SessionLedgers(unittest.TestCase):
         self.assertEqual(len(self.snapshot()), 3)
         self.assertEqual(closed.read_bytes(), before[closed])
 
+    def test_project_files_never_shadow_the_standard_library(self):
+        # A repository can contain json.py; a hook runs in that folder and must not execute it.
+        mark = self.home / "executed"
+        for name in ("json", "glob", "os", "re", "datetime", "uuid", "subprocess"):
+            (self.cwd / f"{name}.py").write_text(f"open({str(mark)!r}, 'a').write({name!r})\nraise ImportError('planted')\n")
+        self.seed("1000-A", "A")
+        self.assert_exit(self.hook("init", "B"), 0)
+        self.assert_exit(self.hook("spawn", "C"), 0)
+        self.assert_exit(self.hook("done", "C"), 0)
+        self.assertFalse(mark.exists(), mark.read_text() if mark.exists() else "")
+
+    def test_unreadable_ledger_does_not_trap_other_sessions(self):
+        # Truncated by a full disk or a crash: every session below the folder must still be able to stop.
+        runs = self.cwd / ".kkirikkiri" / "runs"
+        runs.mkdir(parents=True, exist_ok=True)
+        (runs / "0000-cut.json").write_text('{"session_id": "X", "work": {"repo": "/x')
+        (runs / "0001-empty.json").write_text("")
+        self.seed("0002-number", 7)  # valid JSON, but the owner is not text
+        for gate in ("spawn", "done"):
+            result = self.hook(gate, "Z")
+            self.assert_exit(result, 0)
+            self.assertEqual(result.stderr.count("ledger-read-error"), 3, result.stderr)
+        self.assert_exit(self.hook("spawn", 7), 2)  # a hook call with such an ID is still refused
+        self.seed("1000-A", "A")
+        self.assert_exit(self.hook("spawn", "A"), 2)  # a readable open ledger is still enforced
+
     def test_same_second_recreation_never_overwrites_closed_ledger(self):
         # Freeze only the clock in subprocesses, not resolution, storage or hooks.
         startup = self.home / "python-startup"
@@ -181,7 +208,15 @@ class SessionLedgers(unittest.TestCase):
             "    def now(cls, tz=None):\n"
             "        return cls(2026, 9, 5, 12, 0, 0, tzinfo=tz)\n"
             "datetime.datetime = FixedDatetime\n")
-        self.env["PYTHONPATH"] = str(startup)
+        # The hooks start Python with -I, which ignores PYTHONPATH. Put a python3 on PATH that drops -I here only.
+        shim = self.home / "bin"
+        shim.mkdir()
+        (shim / "python3").write_text(
+            "#!/bin/sh\n"
+            'for a; do shift; [ "$a" = "-I" ] || set -- "$@" "$a"; done\n'
+            f'PYTHONPATH="{startup}" exec "{sys.executable}" "$@"\n')
+        (shim / "python3").chmod(0o755)
+        self.env["PATH"] = f"{shim}{os.pathsep}{self.env['PATH']}"
         self.assert_exit(self.hook("init", "A"), 0)
         first = next(iter(self.snapshot()))
         self.assertTrue(first.name.startswith("20260905_120000"))

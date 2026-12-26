@@ -11,15 +11,22 @@ def block(message):
     raise SystemExit(2)
 
 
-def session_id(data):
+def owner_of(data):
     owner = data.get("session_id")
     if owner in (None, ""):
         owner = data.get("sessionId")
     if owner in (None, ""):
         return None
     if not isinstance(owner, str):
-        block("invalid-session-id: expected a string")
+        raise ValueError("invalid-session-id: expected a string")
     return owner
+
+
+def session_id(data):
+    try:
+        return owner_of(data)
+    except ValueError as error:
+        block(error)
 
 
 def resolve_ledger(cwd, owner):
@@ -27,6 +34,8 @@ def resolve_ledger(cwd, owner):
 
     No ID matches only unowned legacy ledgers. A nearer unrelated run never
     hides a matching ancestor; multiple matches block before any mutation.
+    An unreadable file is skipped with a warning: blocking on it traps every
+    session under this folder, because a blocked Stop cannot be answered away.
     This lookup does not serialize concurrent mutations within one session.
     """
     matches = []
@@ -40,10 +49,10 @@ def resolve_ledger(cwd, owner):
                     ledger = json.load(stream)
                 if not isinstance(ledger, dict):
                     raise ValueError("expected a ledger object")
+                if ledger.get("outcome") in (None, {}) and owner_of(ledger) == owner:
+                    matches.append((path, ledger))
             except (OSError, ValueError) as error:
-                block(f"ledger-read-error: {path}: {error}")
-            if ledger.get("outcome") in (None, {}) and session_id(ledger) == owner:
-                matches.append((path, ledger))
+                print(f"[kkirikkiri] ledger-read-error, skipped: {path}: {error}", file=sys.stderr)
         parent = os.path.dirname(probe)
         if probe == home or parent == probe:
             break

@@ -6,7 +6,7 @@
 INPUT=$(cat)
 command -v python3 >/dev/null 2>&1 || exit 0
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-python3 -B - "$INPUT" "$SCRIPT_DIR" << 'PY'
+python3 -I -X utf8 -B - "$INPUT" "$SCRIPT_DIR" << 'PY'
 import json, sys, os, re, datetime, subprocess
 sys.path.insert(0, sys.argv[2])
 from gate_ledger import resolve_ledger, session_id

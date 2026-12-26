@@ -9,7 +9,7 @@ command -v python3 >/dev/null 2>&1 || exit 0
 
 # stop_hook_active(훅으로 재개된 턴의 종료)면 **평가는 하되 차단은 하지 않는다** — 최종 상태를 장부·로그에 남기기 위해 (R4 실측: 조기 exit 0은 최종 판정 공백을 만들었다)
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-TARGET=$(python3 -B - "$INPUT" "$SCRIPT_DIR" << 'PY'
+TARGET=$(python3 -I -X utf8 -B - "$INPUT" "$SCRIPT_DIR" << 'PY'
 import json, sys, os
 sys.path.insert(0, sys.argv[2])
 from gate_ledger import resolve_ledger, session_id
@@ -51,7 +51,7 @@ VERDICT=$([ "$RC" -eq 0 ] && echo pass || { [ "$ACTIVE" = "1" ] && echo "final-u
 printf '%s gate-done %s cwd=%s\n' "$(date '+%F %T')" "$VERDICT" "$CWD" >> "$HOME/.cache/kkirikkiri/hooks.log" 2>/dev/null
 # 장부에 판정 기록 (실패든 성공이든) + 차단 횟수 누적. 3회 차단 후에는 종료를 허용한다(무한루프 하드캡 —
 # headless 실측 2026-09-04: stop_hook_active 가드만으로는 연속 차단이 3회 발생).
-BLOCKS=$(python3 - "$LEDGER" "$RC" "$OUT" "$ACTIVE" << 'PY' 2>/dev/null
+BLOCKS=$(python3 -I -X utf8 - "$LEDGER" "$RC" "$OUT" "$ACTIVE" << 'PY' 2>/dev/null
 import json, sys
 p, rc, out, active = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4] == "1"
 try:
@@ -75,7 +75,7 @@ if [ "${BLOCKS:-0}" -ge 3 ]; then
   echo "[kkirikkiri gate-done] 3회 차단 후 종료 허용 — 무변경 종료가 정당화되지 않은 채 끝났음을 장부(block_count=$BLOCKS)에 남김" >&2
   exit 0
 fi
-printf '%s' "$OUT" | python3 -c '
+printf '%s' "$OUT" | python3 -I -X utf8 -c '
 import json, sys
 try: r = json.load(sys.stdin)
 except Exception: print("[kkirikkiri gate-done] done-gate 실행 실패"); sys.exit(0)
